@@ -1,0 +1,27 @@
+name: Restock watch (nijisanji shop)
+
+on:
+  schedule:
+    # 每 30 分鐘啟動一次，每次在 job 內每 60 秒檢查、持續 35 分鐘 → 幾乎無縫監控
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    paths: ["watch/restock.txt"]
+
+concurrency:
+  group: restock-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Watch
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python3 scripts/restock_watch.py
