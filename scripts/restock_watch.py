@@ -32,18 +32,18 @@ def check(url):
 
 
 def line(text):
-    body = json.dumps({"to": os.environ["LINE_USER_ID"],
+    body = json.dumps({"to": os.environ["NIJI_LINE_USER_ID"],
                        "messages": [{"type": "text", "text": text}]}).encode()
     req = urllib.request.Request("https://api.line.me/v2/bot/message/push", body, {
         "Content-Type": "application/json",
-        "Authorization": f"Bearer {os.environ['LINE_CHANNEL_ACCESS_TOKEN']}",
+        "Authorization": f"Bearer {os.environ['NIJI_LINE_TOKEN']}",
     })
     urllib.request.urlopen(req, timeout=20)
 
 
 def notify(text):
     """優先 LINE，失敗或沒設定才退回 Telegram。"""
-    if os.environ.get("LINE_CHANNEL_ACCESS_TOKEN") and os.environ.get("LINE_USER_ID"):
+    if os.environ.get("NIJI_LINE_TOKEN") and os.environ.get("NIJI_LINE_USER_ID"):
         try:
             line(text); print("已推 LINE"); return
         except Exception as e:
