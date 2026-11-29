@@ -1,4 +1,4 @@
-"""彩虹社官方商店補貨監控：每 60 秒檢查 watch/restock.txt 的商品，有貨就推 Telegram。"""
+"""彩虹社官方商店補貨監控：每 60 秒檢查 watch/restock.txt 的商品，有貨就推 LINE（失敗退回 Telegram）。"""
 import os, re, sys, time, json, urllib.request, urllib.parse, subprocess
 
 LIST = os.path.join(os.path.dirname(__file__), "..", "watch", "restock.txt")
@@ -29,6 +29,27 @@ def check(url):
     if not avail and "js-is-available" not in html:
         raise RuntimeError("頁面結構改變，找不到庫存標記")
     return title, avail
+
+
+def line(text):
+    body = json.dumps({"to": os.environ["LINE_USER_ID"],
+                       "messages": [{"type": "text", "text": text}]}).encode()
+    req = urllib.request.Request("https://api.line.me/v2/bot/message/push", body, {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {os.environ['LINE_CHANNEL_ACCESS_TOKEN']}",
+    })
+    urllib.request.urlopen(req, timeout=20)
+
+
+def notify(text):
+    """優先 LINE，失敗或沒設定才退回 Telegram。"""
+    if os.environ.get("LINE_CHANNEL_ACCESS_TOKEN") and os.environ.get("LINE_USER_ID"):
+        try:
+            line(text); print("已推 LINE"); return
+        except Exception as e:
+            print("LINE 失敗，改推 Telegram：", e, file=sys.stderr)
+            text += "\n（LINE 推播失敗，改用 Telegram）"
+    tg(text); print("已推 Telegram")
 
 
 def tg(text):
@@ -63,14 +84,14 @@ def main():
                 fails[url] = 0
                 print(time.strftime("%H:%M:%S"), "有貨" if avail else "缺貨", title)
                 if avail:
-                    tg(f"🔔 補貨了！快去買！\n{title}\n{url}")
+                    notify(f"🔔 補貨了！快去買！\n{title}\n{url}")
                     remove(url)
                     commit(f"restock: {title} 已補貨，移出監控")
             except Exception as e:
                 fails[url] = fails.get(url, 0) + 1
                 print("檢查失敗", url, e, file=sys.stderr)
                 if fails[url] == 10:  # 連續 10 分鐘失敗才提醒一次
-                    tg(f"⚠️ 補貨監控連續失敗：{url}\n{e}")
+                    notify(f"⚠️ 補貨監控連續失敗：{url}\n{e}")
         if time.time() + INTERVAL > end:
             return
         time.sleep(INTERVAL)
