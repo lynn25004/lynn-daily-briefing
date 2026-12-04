@@ -1,2 +1,1 @@
 # 彩虹社官方商店補貨監控清單：一行一個商品網址；補貨通知後會自動移除
-https://shop.nijisanji.jp/SSZS-83758.html
